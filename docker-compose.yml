@@ -1,0 +1,32 @@
+version: '3.8'
+
+services:
+  # --- الخدمة الأولى: قاعدة البيانات ---
+  db:
+    image: postgres:15-alpine # استخدام نسخة خفيفة ومستقرة من PostgreSQL
+    restart: always
+    environment:
+      POSTGRES_USER: myuser       # اسم مستخدم الداتا بيز
+      POSTGRES_PASSWORD: mypassword # كلمة المرور
+      POSTGRES_DB: mydb           # اسم قاعدة البيانات
+    volumes:
+      - postgres_data:/var/lib/postgresql/data # (هام جداً) حفظ البيانات على الهارد ديسك عشان متضيعش لو الحاوية اتمسحت
+    # لاحظ: لم نضع هنا ports، يعني الداتا بيز مخفية تماماً عن العالم الخارجي!
+
+  # --- الخدمة الثانية: موقع الويب ---
+  web:
+    build: . # بنقول لدوكر: ابني الحاوية دي بناءً على الـ Dockerfile اللي في نفس المجلد
+    restart: always
+    ports:
+      - "5001:5000" # ربط بورت 5000 في جهازك ببورت 5000 داخل الحاوية عشان تقدر تفتح الموقع
+    environment:
+      DB_HOST: db # اسم السيرفيس بتاعة الداتا بيز (دوكر ذكي هيفهم إن ده الـ IP بتاعها)
+      DB_NAME: mydb
+      DB_USER: myuser
+      DB_PASSWORD: mypassword
+    depends_on:
+      - db # بنقول لدوكر: متشغلش الموقع إلا لما حاوية الداتا بيز تشتغل الأول
+
+# تعريف الـ Volume اللي هيحفظ بيانات الداتا بيز على جهازك/السيرفر
+volumes:
+  postgres_data:
